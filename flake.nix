@@ -1,50 +1,60 @@
 {
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    flake-parts.url = "github:hercules-ci/flake-parts";
-    roc.url = "github:roc-lang/roc/0.0.0-alpha2-rolling";
+    roc.url = "github:roc-lang/roc";
   };
-
-  nixConfig = {
-    extra-trusted-public-keys = "roc-lang.cachix.org-1:6lZeqLP9SadjmUbskJAvcdGR2T5ViR57pDVkxJQb8R4=";
-    extra-trusted-substituters = "https://roc-lang.cachix.org";
-  };
-
+  # nixConfig = {
+  #   extra-trusted-public-keys = "roc-lang.cachix.org-1:6lZeqLP9SadjmUbskJAvcdGR2T5ViR57pDVkxJQb8R4=";
+  #   extra-trusted-substituters = "https://roc-lang.cachix.org";
+  # };
   outputs =
-    inputs@{
-      self,
+    {
       nixpkgs,
-      flake-parts,
       roc,
       ...
     }:
-    flake-parts.lib.mkFlake { inherit inputs; } {
+    let
       systems = [
         "aarch64-darwin"
         "aarch64-linux"
         "x86_64-darwin"
         "x86_64-linux"
       ];
-      perSystem =
-        { inputs', pkgs, ... }:
+    in
+    {
+      formatter = nixpkgs.lib.genAttrs systems (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+        in
+        pkgs.nixfmt-rfc-style
+      );
+      devShells = nixpkgs.lib.genAttrs systems (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+          rocPkgs = roc.packages.${system};
+        in
         {
-          devShells.default = pkgs.mkShell {
+          default = pkgs.mkShell {
             name = "roc-html";
-            packages = [
-              inputs'.roc.packages.cli
-              pkgs.actionlint
-              pkgs.check-jsonschema
-              pkgs.fd
-              pkgs.just
-              pkgs.nixfmt-rfc-style
-              pkgs.nodePackages.prettier
-              pkgs.pre-commit
-              pkgs.python312Packages.pre-commit-hooks
-              pkgs.ratchet
-            ];
+            buildInputs = builtins.attrValues {
+              inherit (pkgs) nixd nil nixfmt-rfc-style;
+              inherit (pkgs)
+                actionlint
+                check-jsonschema
+                fd
+                just
+                pre-commit
+                ratchet
+                ;
+              inherit (pkgs.nodePackages) prettier;
+              inherit (pkgs.python312Packages) pre-commit-hooks;
+              inherit (rocPkgs) full;
+            };
             shellHook = "pre-commit install --overwrite";
           };
-          formatter = pkgs.nixfmt-rfc-style;
-        };
+        }
+      );
     };
 }

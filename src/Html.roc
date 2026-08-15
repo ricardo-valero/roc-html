@@ -191,7 +191,7 @@ element : Str -> (List Attribute, List Node -> Node)
 element = |tag_name|
     |attrs, children|
         # While building the node tree, calculate the size of Str it will render to
-        with_tag = 2 * (3 + Str.count_utf8_bytes(tag_name))
+        with_tag = 5 + (2 * Str.count_utf8_bytes(tag_name))
         with_attrs = List.walk(
             attrs,
             with_tag,
@@ -213,12 +213,16 @@ void_element : Str -> (List Attribute -> Node)
 void_element = |tag_name|
     |attrs|
         # While building the node tree, calculate the size of Str it will render to
-        with_tag = 2 * (3 + Str.count_utf8_bytes(tag_name))
+        with_tag = 2 + Str.count_utf8_bytes(tag_name)
         with_attrs = List.walk(
             attrs,
             with_tag,
             |acc, Attribute(name, val)|
-                acc + Str.count_utf8_bytes(name) + Str.count_utf8_bytes(val) + 4,
+                valueBytes =
+                    when val is
+                        "" -> 0
+                        _ -> Str.count_utf8_bytes(val) + 3 # Add value length plus =""
+                acc + 1 + Str.count_utf8_bytes(name) + valueBytes,
         )
 
         Element(tag_name, with_attrs, attrs, [])
@@ -233,11 +237,8 @@ node_size = |node|
             # was arbitrary.
             Str.count_utf8_bytes(content) |> Num.div_ceil(2) |> Num.mul(3)
 
-        UnescapedHtml(content) ->
-            Str.count_utf8_bytes(content)
-
-        Element(_, size, _, _) ->
-            size
+        UnescapedHtml(content) -> Str.count_utf8_bytes(content)
+        Element(_, size, _, _) -> size
 
 ## Render a Node to an HTML string
 ##
@@ -247,7 +248,6 @@ node_size = |node|
 render : Node -> Str
 render = |node|
     buffer = SafeStr.reserve(dangerously_mark_safe("<!DOCTYPE html>"), node_size(node))
-
     render_help(buffer, node)
     |> SafeStr.to_str
 
@@ -255,6 +255,11 @@ expect
     example_document = html([], [body([], [p([(attribute("example"))("test")], [text("Hello, World!")])])])
     out = render(example_document)
     out == "<!DOCTYPE html><html><body><p example=\"test\">Hello, World!</p></body></html>"
+
+expect
+    example_document = html([], [body([], [p([(attribute("disabled"))("")], [text("Hello, World!")])])])
+    out = render(example_document)
+    out == "<!DOCTYPE html><html><body><p disabled>Hello, World!</p></body></html>"
 
 expect
     example_document = html([], [body([], [p([(attribute("example"))("test")], [text("<script>alert('hi')</script>")])])])
@@ -283,12 +288,8 @@ render_without_doc_type = |node|
 render_help : SafeStr, Node -> SafeStr
 render_help = |buffer, node|
     when node is
-        Text(content) ->
-            SafeStr.concat(buffer, escape(content))
-
-        UnescapedHtml(content) ->
-            SafeStr.concat(buffer, dangerously_mark_safe(content))
-
+        Text(content) -> SafeStr.concat(buffer, escape(content))
+        UnescapedHtml(content) -> SafeStr.concat(buffer, dangerously_mark_safe(content))
         Element(tag_name, _, attrs, children) ->
             when tag_name is
                 # Special case for void elements
@@ -321,12 +322,13 @@ render_help = |buffer, node|
 ## An internal helper to render an attribute to a string buffer.
 render_attr : SafeStr, Attribute -> SafeStr
 render_attr = |buffer, Attribute(key, value)|
-    buffer
-    |> SafeStr.concat(dangerously_mark_safe(" "))
-    |> SafeStr.concat(dangerously_mark_safe(key))
-    |> SafeStr.concat(dangerously_mark_safe("=\""))
-    |> SafeStr.concat(escape(value))
-    |> SafeStr.concat(dangerously_mark_safe("\""))
+    [dangerously_mark_safe(" "), dangerously_mark_safe(key)]
+    |> List.concat(
+        when value is
+            "" -> []
+            _ -> [dangerously_mark_safe("=\""), escape(value), dangerously_mark_safe("\"")],
+    )
+    |> List.walk(buffer, SafeStr.concat)
 
 # Content sectioning
 

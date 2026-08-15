@@ -1,0 +1,123 @@
+module [Tag, construct]
+## Construct a `\S+` element.\n\b(\w)(\S+) : List Attribute, List Node -> Node\n\S+ = element\("(\S+)"\)\n
+
+Tag : [A, Abbr, Address, Article, Aside, Audio, B, Bdi, Bdo, Blockquote, Body, Button, Canvas, Caption, Cite, Code, Colgroup, Data, Datalist, Dd, Del, Details, Dfn, Dialog, Div, Dl, Dt, Em, Fieldset, Figcaption, Figure, Footer, Form, H1, H2, H3, H4, H5, H6, Head, Header, Html, I, Iframe, Ins, Kbd, Label, Legend, Li, Main, Map, Mark, Math, Menu, Meter, Nav, Noscript, Object, Ol, Optgroup, Option, Output, P, Picture, Portal, Pre, Progress, Q, Rp, Rt, Ruby, S, Samp, Script, Section, Select, Slot, Small, Span, Strong, Style, Sub, Summary, Sup, Svg, Table, Tbody, Td, Template, Textarea, Tfoot, Th, Thead, Time, Title, Tr, U, Ul, Var, Video]
+
+construct : Tag -> Str
+construct = |variant|
+    when variant is
+        # Content sectioning
+        Address -> "address"
+        Article -> "article"
+        Aside -> "aside"
+        Footer -> "footer"
+        H1 -> "h1"
+        H2 -> "h2"
+        H3 -> "h3"
+        H4 -> "h4"
+        H5 -> "h5"
+        H6 -> "h6"
+        Header -> "header"
+        Main -> "main"
+        Nav -> "nav"
+        Section -> "section"
+        # Demarcating edits
+        Del -> "del"
+        Ins -> "ins"
+        # Document metadata
+        Head -> "head"
+        Style -> "style"
+        Title -> "title"
+        # Embedded content
+        Iframe -> "iframe"
+        Object -> "object"
+        Picture -> "picture"
+        Portal -> "portal"
+        # Forms
+        Button -> "button"
+        Datalist -> "datalist"
+        Fieldset -> "fieldset"
+        Form -> "form"
+        Label -> "label"
+        Legend -> "legend"
+        Meter -> "meter"
+        Optgroup -> "optgroup"
+        Option -> "option"
+        Output -> "output"
+        Progress -> "progress"
+        Select -> "select"
+        Textarea -> "textarea"
+        # Image and multimedia
+        Audio -> "audio"
+        Map -> "map"
+        Video -> "video"
+        # Inline text semantics
+        A -> "a"
+        Abbr -> "abbr"
+        B -> "b"
+        Bdi -> "bdi"
+        Bdo -> "bdo"
+        Cite -> "cite"
+        Code -> "code"
+        Data -> "data"
+        Dfn -> "dfn"
+        Em -> "em"
+        I -> "i"
+        Kbd -> "kbd"
+        Mark -> "mark"
+        Q -> "q"
+        Rp -> "rp"
+        Rt -> "rt"
+        Ruby -> "ruby"
+        S -> "s"
+        Samp -> "samp"
+        Small -> "small"
+        Span -> "span"
+        Strong -> "strong"
+        Sub -> "sub"
+        Sup -> "sup"
+        Time -> "time"
+        U -> "u"
+        Var -> "var"
+        # Interactive elements
+        Details -> "details"
+        Dialog -> "dialog"
+        Summary -> "summary"
+        # Main root
+        Html -> "html"
+        # SVG and MathML
+        Math -> "math"
+        Svg -> "svg"
+        # Scripting
+        Canvas -> "canvas"
+        Noscript -> "noscript"
+        Script -> "script"
+        # Sectioning root
+        Body -> "body"
+        # Table content
+        Caption -> "caption"
+        Colgroup -> "colgroup"
+        Table -> "table"
+        Tbody -> "tbody"
+        Td -> "td"
+        Tfoot -> "tfoot"
+        Th -> "th"
+        Thead -> "thead"
+        Tr -> "tr"
+        # Text content
+        Blockquote -> "blockquote"
+        Dd -> "dd"
+        Div -> "div"
+        Dl -> "dl"
+        Dt -> "dt"
+        Figcaption -> "figcaption"
+        Figure -> "figure"
+        Li -> "li"
+        Menu -> "menu"
+        Ol -> "ol"
+        P -> "p"
+        Pre -> "pre"
+        Ul -> "ul"
+        # Web components
+        Slot -> "slot"
+        Template -> "template"
